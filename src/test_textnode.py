@@ -1,6 +1,7 @@
 import unittest
 
 from textnode import (
+    split_nodes_delimiter,
     text_node_to_html_node,
     TextNode,
     TextType
@@ -71,6 +72,58 @@ class TestTextNode(unittest.TestCase):
     def test_unknown(self):
         node = TextNode("This is a text node", None)
         self.assertRaises(ValueError, text_node_to_html_node, node)
+
+    def test_split_code(self):
+        node = TextNode("This is text with a 'code block' word", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "'", TextType.CODE)
+        expected_nodes = [
+            TextNode("This is text with a ", TextType.TEXT),
+            TextNode("code block", TextType.CODE),
+            TextNode(" word", TextType.TEXT)
+        ]
+        self.assertEqual(new_nodes, expected_nodes)
+
+    def test_split_bold(self):
+        node = TextNode("This is text with **bold text** included", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "**", TextType.BOLD)
+        expected_nodes = [
+            TextNode("This is text with ", TextType.TEXT),
+            TextNode("bold text", TextType.BOLD),
+            TextNode(" included", TextType.TEXT)
+        ]
+        self.assertEqual(new_nodes, expected_nodes)
+
+    def test_split_italic(self):
+        node = TextNode("This is text with _italic text_ included", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "_", TextType.ITALIC)
+        expected_nodes = [
+            TextNode("This is text with ", TextType.TEXT),
+            TextNode("italic text", TextType.ITALIC),
+            TextNode(" included", TextType.TEXT)
+        ]
+        self.assertEqual(new_nodes, expected_nodes)
+
+    def test_split_on_boundary(self):
+        node = TextNode("This is text with **bold text**", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "**", TextType.BOLD)
+        expected_nodes = [
+            TextNode("This is text with ", TextType.TEXT),
+            TextNode("bold text", TextType.BOLD),
+            TextNode("", TextType.TEXT)
+        ]
+        self.assertEqual(new_nodes, expected_nodes)
+
+    def test_split_unmatched(self):
+        node = TextNode("This is text with an **unmatched delimiter", TextType.TEXT)
+        self.assertRaises(ValueError, split_nodes_delimiter, [node], "**", TextType.TEXT)
+
+    def test_split_non_text(self):
+        node = TextNode("This is not a text node", TextType.CODE)
+        new_nodes = split_nodes_delimiter([node], "'", TextType.CODE)
+        expected_nodes = [
+            TextNode("This is not a text node", TextType.CODE)
+        ]
+        self.assertEqual(new_nodes, expected_nodes)
 
 
 if __name__ == '__main__':
