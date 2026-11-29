@@ -51,7 +51,7 @@ def text_node_to_html_node(text_node: TextNode) -> HTMLNode:
 
 
 def split_nodes_delimiter(
-        old_nodes: list[TextNode], delimiter:str, text_type: TextType
+        old_nodes: list[TextNode], delimiter: str, text_type: TextType
 ) -> list[TextNode]:
     new_nodes = []
     for node in old_nodes:
@@ -121,3 +121,14 @@ def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
             if text != "":
                 new_nodes.append(TextNode(text, TextType.TEXT))
     return new_nodes
+
+
+def text_to_textnodes(text: str) -> list[TextNode]:
+    original_text_node = TextNode(text, TextType.TEXT)
+    text_nodes = []
+    text_nodes = split_nodes_delimiter([original_text_node], "**", TextType.BOLD)
+    text_nodes = split_nodes_delimiter(text_nodes, "_", TextType.ITALIC)
+    text_nodes = split_nodes_delimiter(text_nodes, "`", TextType.CODE)
+    text_nodes = split_nodes_image(text_nodes)
+    text_nodes = split_nodes_link(text_nodes)
+    return text_nodes

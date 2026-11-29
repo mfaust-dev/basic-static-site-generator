@@ -69,8 +69,8 @@ class TestTextNode(unittest.TestCase):
         self.assertRaises(ValueError, text_node_to_html_node, node)
 
     def test_split_code(self):
-        node = TextNode("This is text with a 'code block' word", TextType.TEXT)
-        new_nodes = split_nodes_delimiter([node], "'", TextType.CODE)
+        node = TextNode("This is text with a `code block` word", TextType.TEXT)
+        new_nodes = split_nodes_delimiter([node], "`", TextType.CODE)
         expected_nodes = [
             TextNode("This is text with a ", TextType.TEXT),
             TextNode("code block", TextType.CODE),
@@ -217,6 +217,50 @@ class TestTextNode(unittest.TestCase):
             ],
             new_nodes
         )
+
+    def test_text_to_textnodes(self):
+        text_nodes = text_to_textnodes(
+            "This is **text** with an _italic_ word and a `code block` and "
+            "an ![obi wan image](https://i.imgur.com/fJRm4Vk.jpeg) and a [link](https://boot.dev)"
+        )
+        expected_nodes = [
+            TextNode("This is ", TextType.TEXT),
+            TextNode("text", TextType.BOLD),
+            TextNode(" with an ", TextType.TEXT),
+            TextNode("italic", TextType.ITALIC),
+            TextNode(" word and a ", TextType.TEXT),
+            TextNode("code block", TextType.CODE),
+            TextNode(" and an ", TextType.TEXT),
+            TextNode("obi wan image", TextType.IMAGE, "https://i.imgur.com/fJRm4Vk.jpeg"),
+            TextNode(" and a ", TextType.TEXT),
+            TextNode("link", TextType.LINK, "https://boot.dev")
+        ]
+        self.assertListEqual(text_nodes, expected_nodes)
+
+    def test_text_to_textnodes_with_multiples(self):
+        text_nodes = text_to_textnodes(
+            "This is **text** with an _italic_ **word** and `code block` _with_"
+            " ![image](https://i.imgur.com/blah.png) and [link1](https://google.com) [link2](https://boot.dev)"
+        )
+        expected_nodes = [
+            TextNode("This is ", TextType.TEXT),
+            TextNode("text", TextType.BOLD),
+            TextNode(" with an ", TextType.TEXT),
+            TextNode("italic", TextType.ITALIC),
+            TextNode(" ", TextType.TEXT),
+            TextNode("word", TextType.BOLD),
+            TextNode(" and ", TextType.TEXT),
+            TextNode("code block", TextType.CODE),
+            TextNode(" ", TextType.TEXT),
+            TextNode("with", TextType.ITALIC),
+            TextNode(" ", TextType.TEXT),
+            TextNode("image", TextType.IMAGE, "https://i.imgur.com/blah.png"),
+            TextNode(" and ", TextType.TEXT),
+            TextNode("link1", TextType.LINK, "https://google.com"),
+            TextNode(" ", TextType.TEXT),
+            TextNode("link2", TextType.LINK, "https://boot.dev")
+        ]
+        self.assertListEqual(text_nodes, expected_nodes)
 
 
 if __name__ == '__main__':
