@@ -1,11 +1,6 @@
 import unittest
 
-from textnode import (
-    split_nodes_delimiter,
-    text_node_to_html_node,
-    TextNode,
-    TextType
-)
+from textnode import *
 
 
 class TestTextNode(unittest.TestCase):
@@ -124,6 +119,104 @@ class TestTextNode(unittest.TestCase):
             TextNode("This is not a text node", TextType.CODE)
         ]
         self.assertEqual(new_nodes, expected_nodes)
+
+    def test_extract_image(self):
+        matches = extract_markdown_images(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png)"
+        )
+        self.assertListEqual([("image", "https://i.imgur.com/zjjcJKZ.png")], matches)
+
+    def test_extract_links(self):
+        matches = extract_markdown_links(
+            "This is text with a link [to boot dev](https://www.boot.dev)"
+        )
+        self.assertListEqual([("to boot dev", "https://www.boot.dev")], matches)
+
+    def test_extract_multiple_images(self):
+        matches = extract_markdown_images(
+            "This is a text with an ![image](https://i.imgur.com/blah.png) "
+            "and an ![alt text](https://i.imgur.com/blah2.png)"
+        )
+        self.assertListEqual([
+            ("image", "https://i.imgur.com/blah.png"),
+            ("alt text", "https://i.imgur.com/blah2.png")
+        ], matches)
+
+    def test_extract_multiple_links(self):
+        matches = extract_markdown_links(
+            "This is text with a link [to boot dev](https://www.boot.dev) "
+            "and [to google](https://www.google.com)"
+        )
+        self.assertListEqual([
+            ("to boot dev", "https://www.boot.dev"),
+            ("to google", "https://www.google.com")
+        ], matches)
+
+    def test_extract_no_images(self):
+        matches = extract_markdown_links("This is just text.")
+        self.assertListEqual([], matches)
+
+    def test_extract_no_links(self):
+        matches = extract_markdown_links("This is text with an ![image](https://i.imgur.com/blah.png)")
+        self.assertListEqual([], matches)
+
+    def test_split_images(self):
+        node = TextNode(
+            "This is text with an ![image](https://i.imgur.com/blah.png) and another ![image2](https://i.imgur.com/blah2.png)",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "https://i.imgur.com/blah.png"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode("image2", TextType.IMAGE, "https://i.imgur.com/blah2.png")
+            ],
+            new_nodes
+        )
+
+    def test_split_links(self):
+        node = TextNode(
+            "This is text with a [link1](https://i.imgur.com) and another [link2](https://www.google.com)",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with a ", TextType.TEXT),
+                TextNode("link1", TextType.LINK, "https://i.imgur.com"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode("link2", TextType.LINK, "https://www.google.com")
+            ],
+            new_nodes
+        )
+
+    def test_split_no_images(self):
+        node = TextNode(
+            "This is text with no images",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with no images", TextType.TEXT)
+            ],
+            new_nodes
+        )
+
+    def test_split_no_links(self):
+        node = TextNode(
+            "This is text with no links",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with no links", TextType.TEXT)
+            ],
+            new_nodes
+        )
 
 
 if __name__ == '__main__':
